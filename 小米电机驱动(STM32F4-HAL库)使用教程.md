@@ -5,15 +5,82 @@
 
 # 示例代码
 ## 运动控制模式
-
 ```C
+#include "MI_motor_drive.h"
+extern CAN_HandleTypeDef hcan1;
+
+MI_Motor_t MI_motor;
+
 void control_task(void const *pvParameters)
 {
-
+    MI_motor_Init(&MI_Motor,&MI_CAN_1,1);//小米电机结构体初始化
     while (1)
     {
+        float torque = 1.0f;//设定输出力矩为1N*m
+        MI_motor_ControlMode(&MI_Motor, torque, 0, 0, 0, 0);//发送控制信号
 
-        vTaskDelay(CHASSIS_CONTROL_TIME_MS);//系统延时(os delay)
+        vTaskDelay(4);//系统延时(os delay)
+    }
+}
+```
+
+## 位置模式
+```C
+#include "MI_motor_drive.h"
+extern CAN_HandleTypeDef hcan1;
+
+MI_Motor_t MI_motor;
+
+void control_task(void const *pvParameters)
+{
+    MI_motor_Init(&MI_Motor,&MI_CAN_1,1);//小米电机结构体初始化
+    while (1)
+    {
+        float loc_ref = 1;//设定停止在 1rad 的位置
+        float limit_spd = 1;//设定运行时的最大速度为 1rad/s
+        MI_motor_LocationMode(&MI_Motor,loc_ref,limit_spd);
+
+        vTaskDelay(4);//系统延时(os delay)
+    }
+}
+```
+
+## 速度模式
+```C
+#include "MI_motor_drive.h"
+extern CAN_HandleTypeDef hcan1;
+
+MI_Motor_t MI_motor;
+
+void control_task(void const *pvParameters)
+{
+    MI_motor_Init(&MI_Motor,&MI_CAN_1,1);//小米电机结构体初始化
+    while (1)
+    {
+        float spd_ref = 2;//设定运行速度为 1rad/s
+        MI_motor_SpeedMode(&MI_Motor,spd_ref);
+
+        vTaskDelay(4);//系统延时(os delay)
+    }
+}
+```
+
+## 电流模式
+```C
+#include "MI_motor_drive.h"
+extern CAN_HandleTypeDef hcan1;
+
+MI_Motor_t MI_motor;
+
+void control_task(void const *pvParameters)
+{
+    MI_motor_Init(&MI_Motor,&MI_CAN_1,1);//小米电机结构体初始化
+    while (1)
+    {
+        float iq_ref = 1;//设定电流为 1A
+        MI_motor_CurrentMode(&MI_Motor,iq_ref);
+
+        vTaskDelay(4);//系统延时(os delay)
     }
 }
 ```
@@ -39,14 +106,8 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
           MI_motor_RxDecode(&RxCAN_info,rx_data);
         }
 
-        if (RxCAN_info.motor_id == 1){//根据ID修改对应电机的返回值
-            MI_Motor_1.RxCAN_info = RxCAN_info;
-        }else if (RxCAN_info.motor_id == 2){
-            MI_Motor_2.RxCAN_info = RxCAN_info;
-        }else if (RxCAN_info.motor_id == 3){
-            MI_Motor_3.RxCAN_info = RxCAN_info;
-        }else if (RxCAN_info.motor_id == 4){
-            MI_Motor_4.RxCAN_info = RxCAN_info;
+        if (RxCAN_info.motor_id == 1){//根据ID更新对应电机的返回值
+            MI_Motor.RxCAN_info = RxCAN_info;
         }
     }
 }
